@@ -1,5 +1,49 @@
 # web-fragments
 
+## 0.9.0
+
+### Minor Changes
+
+- [#325](https://github.com/web-fragments/web-fragments/pull/325) [`e1451d8`](https://github.com/web-fragments/web-fragments/commit/e1451d816a709469ae1e033f2648e8a244ce8555) Thanks [@IgorMinar](https://github.com/IgorMinar)! - Node.js 22 is now the minimum supported version for `web-fragments/gateway` and `web-fragments/gateway/node`
+
+  Node.js 20 reached end of life on 2026-04-30 and is no longer tested or supported. The gateway is now tested on Node.js 22, the oldest Node.js LTS line still supported upstream, and on Node.js 26, the newest stable release. Nothing in the package changed, and it doesn't declare an `engines` field, so installs on Node.js 20 still work, but problems specific to Node.js 20 won't be fixed. If your gateway runs on Node.js 20, upgrade to Node.js 22 or newer.
+
+### Patch Changes
+
+- [#295](https://github.com/web-fragments/web-fragments/pull/295) [`ae0a8f5`](https://github.com/web-fragments/web-fragments/commit/ae0a8f5391fd92a6072f11e8c38cb4d73256ed2e) Thanks [@anfibiacreativa](https://github.com/anfibiacreativa)! - fix(reframed): make patched history properties configurable and writable
+
+  The `history` property on bound fragment windows and the `pushState`, `back`, `forward` and `length` overrides on unbound fragment windows were defined without `configurable` and `writable`, which made them permanently locked. Frameworks, extensions or tooling that wrap or re-define these properties inside a fragment no longer throw.
+
+- [#316](https://github.com/web-fragments/web-fragments/pull/316) [`e2c95d7`](https://github.com/web-fragments/web-fragments/commit/e2c95d7687e06ba419a5ba7ba03b9630f4e48ec6) Thanks [@IgorMinar](https://github.com/IgorMinar)! - fix(elements): run scripts inserted via a DocumentFragment in the fragment, and update writable-dom to 1.0.6+
+
+  - A fragment script that inserted a `DocumentFragment` containing `<script>` elements had those scripts run in the host page's window instead of the fragment's. They now run in the fragment, like scripts inserted any other way.
+  - `<web-fragment>` now streams fragment HTML with the latest `writable-dom` (^1.0.6), which fixes streaming of inline scripts and styles and reduces DOM mutations while streaming.
+
+- [#318](https://github.com/web-fragments/web-fragments/pull/318) [`5fcb8ea`](https://github.com/web-fragments/web-fragments/commit/5fcb8eafb77dc6a6b4b92a19d5852562ee9e8ea0) Thanks [@anfibiacreativa](https://github.com/anfibiacreativa)! - fix(gateway): drop stale `Content-Encoding` and `Content-Length` headers from decoded fragment responses
+
+  `fetch()` decodes compressed fragment responses but keeps the headers of the compressed payload. Outside of workerd, which re-encodes outgoing bodies, the gateway forwarded those headers as is, so Node.js hosts (`getNodeMiddleware`) served truncated assets in development mode and a decoded body labelled as `gzip`/`br` in production mode.
+
+  - For URL `endpoint`s, the gateway now drops both headers on runtimes that don't re-encode, and weakens a strong `ETag`, since it described the encoded bytes.
+  - On those runtimes the gateway asks URL `endpoint`s only for `gzip, deflate, br`, which every supported `fetch()` decodes (Node.js 22 doesn't decode `zstd`). A response in any other coding is passed through with its headers.
+  - Fetcher (function) `endpoint`s are left untouched: their body may still be encoded, e.g. an app with compression middleware.
+  - The development-mode miniflare workaround now only applies on workerd. It no longer relabels a still-encoded fetcher body as `identity`.
+
+  Node.js hosts now serve these fragment responses uncompressed. Add compression middleware in front of the gateway if you want them compressed.
+
+- [#256](https://github.com/web-fragments/web-fragments/pull/256) [`46155b2`](https://github.com/web-fragments/web-fragments/commit/46155b2bdeb525eafdad64094909f738326efda9) Thanks [@kanashimia](https://github.com/kanashimia)! - fix(elements): depend on `writable-dom` from npm instead of a GitHub fork
+
+  Installing `web-fragments` no longer fetches and builds a fork of `writable-dom` from GitHub. It now uses `writable-dom@1.0.3` from npm, so installs are faster and work in environments without GitHub access.
+
+- [#331](https://github.com/web-fragments/web-fragments/pull/331) [`e4d253a`](https://github.com/web-fragments/web-fragments/commit/e4d253ab52aee14f015d69491dd33733ffa56494) Thanks [@IgorMinar](https://github.com/IgorMinar)! - Fix fragment listeners that kept running in Safari: when a fragment adds a listener to its `window` or `document`, Web Fragments registers a copy on the host page and removes it through an abort signal. In Safari that signal could be garbage collected while the listener was still registered, so aborting the `AbortSignal` passed to `addEventListener()`, or removing the `<web-fragment>`, didn't remove the listener.
+
+- [#330](https://github.com/web-fragments/web-fragments/pull/330) [`a6aa889`](https://github.com/web-fragments/web-fragments/commit/a6aa88919dabdff9b5cba4fafee89cfd3c25d4fe) Thanks [@IgorMinar](https://github.com/IgorMinar)! - fix(elements): update writable-dom to 1.0.7
+
+  `<web-fragment>` now streams fragment HTML with `writable-dom` 1.0.7, which fixes several bugs with inline scripts in streamed HTML:
+
+  - an inline script could run before its closing tag arrived, when a streamed chunk ended with text inside the script that looks like an end tag (for example `//</div>`), or when the script was inside SVG
+  - an inline script that was the last child of an element followed by more content never ran
+  - inline script and style text was copied twice, and unchanged text was rewritten (and styles parsed again)
+
 ## 0.8.2
 
 ### Patch Changes
